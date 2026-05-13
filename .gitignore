@@ -1,0 +1,4 @@
+# avoid checking the .env file to git as it contains an access token
+.env 
+
+*.pyc
