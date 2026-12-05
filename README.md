@@ -20,6 +20,8 @@ Copy-paste the token it gives you into the file `.env.example` in this directory
 
 Rename that file as `.env`. 
 
+If you set an expiry, the token stops working after that date. The script will then report `FAIL [401]` on the course check and tell you the token has expired. Generate a new token as above, and replace the old value in `.env`.
+
 **Don't share that token or that `.env` file to anyone. If you do, go to Approved Integrations and delete the token you accidentally shared.**
 
 ## Get URL for your module

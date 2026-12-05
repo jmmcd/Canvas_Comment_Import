@@ -1,6 +1,6 @@
 """Upload a CSV file of comments to Canvas via API.
 
-Usage: python test.py <canvas_assignment_url> <csv_file> [--id-type sis_user_id|sis_login_id]
+Usage: python canvas_comment_upload.py <canvas_assignment_url> <csv_file> [--id-type sis_user_id|sis_login_id]
 
 Example URL: https://universityofgalway.instructure.com/courses/44525/assignments/141951
 """
@@ -23,6 +23,8 @@ URL_PATTERN = re.compile(r"^(https?://[^/]+)/courses/(\d+)/assignments/(\d+)")
 ID_COLUMN_MAP = {
     "SIS User ID":  "sis_user_id",
     "SIS Login ID": "sis_login_id",
+    "sis_user_id":  "sis_user_id",
+    "sis_login_id": "sis_login_id",
 }
 DEFAULT_ID_TYPE = "sis_login_id"
 
@@ -40,6 +42,21 @@ def parse_assignment_id_from_header(column_header):
     return match.group(1) if match else None
 
 
+def explain_401(response):
+    try:
+        errors = response.json().get("errors", [])
+    except ValueError:
+        errors = []
+    expired = next((e for e in errors if "expired" in e.get("message", "").lower()), None)
+    if expired:
+        when = expired.get("expired_at")
+        print(f"  Your Canvas access token has expired{f' (expired at {when})' if when else ''}.")
+    else:
+        print("  Canvas rejected your access token (401 Unauthorized): it may be expired, deleted, or mistyped.")
+    print("  Generate a new one at Canvas → Account → Settings → Approved Integrations → New Access Token,")
+    print("  then replace the CANVAS_TOKEN value in your .env file.")
+
+
 def check_resources(base_url, course_id, assignment_id, id_prefix, sample_id):
     for url, label in [
         (f"{base_url}/api/v1/courses/{course_id}", f"course {course_id}"),
@@ -47,6 +64,9 @@ def check_resources(base_url, course_id, assignment_id, id_prefix, sample_id):
     ]:
         r = requests.get(url, headers=HEADERS)
         print(f"  {'OK' if r.ok else f'FAIL [{r.status_code}]'}  {label}")
+        if r.status_code == 401:
+            explain_401(r)
+            return False
         if not r.ok:
             return False
 
